@@ -1,0 +1,7 @@
+[build]
+  command = "python3 scripts/build_support.py"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
