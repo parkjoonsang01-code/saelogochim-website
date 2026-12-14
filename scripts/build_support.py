@@ -2,6 +2,7 @@
 import base64
 from collections import defaultdict
 from datetime import date, datetime, time
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -86,6 +87,65 @@ def index_support_notices(board):
     return board.replace(old, new, 1)
 
 
+
+def add_issue_briefs(pages, edition_dir, public, today):
+    posts = []
+    for path in sorted(edition_dir.glob("*.json")):
+        edition = date.fromisoformat(path.stem)
+        if path.stem != edition.isoformat() or edition > today:
+            raise ValueError(f"Invalid ISSUE BRIEF date: {path.name}")
+        data = json.loads(path.read_text())
+        fields = {"title": 160, "summary": 3000, "volume": 60, "category": 40}
+        for field, limit in fields.items():
+            value = data.get(field)
+            if not isinstance(value, str) or not value.strip() or len(value) > limit:
+                raise ValueError(f"Invalid {field} in {path.name}")
+        if data.get("date") != path.stem or edition <= date(2026, 12, 11):
+            raise ValueError(f"Invalid or already published date: {path.name}")
+        folder = public / "issue-brief" / "files"
+        pdf = folder / f"{path.stem}.pdf"
+        thumbnail = folder / f"{path.stem}.png"
+        for asset, digest, signature, maximum in (
+            (pdf, "pdfSha256", b"%PDF-", 2_850_000),
+            (thumbnail, "thumbnailSha256", b"\x89PNG\r\n\x1a\n", 1_050_000),
+        ):
+            content = asset.read_bytes()
+            if (not content.startswith(signature) or len(content) > maximum
+                    or sha256(content).hexdigest() != data.get(digest)):
+                raise ValueError(f"Invalid or mismatched ISSUE BRIEF asset: {asset.name}")
+        posts.append({
+            "id": f"issue-brief-{path.stem}",
+            "createdAt": datetime.combine(edition, time(8), KST).isoformat(),
+            "title": data["title"].strip(),
+            "content": data["summary"].strip(),
+            "volume": data["volume"].strip(),
+            "category": data["category"].strip(),
+            "pdf": f"/issue-brief/files/{pdf.name}",
+            "thumbnail": f"/issue-brief/files/{thumbnail.name}",
+        })
+    issue = base64.b64decode(pages["issue-report"], validate=True).decode()
+    anchors = {
+        " let sharedBriefs=[initialBrief];":
+            " const scheduledBriefs=" + json.dumps(posts, ensure_ascii=True).replace("<", "\\u003c")
+            + ";\n let sharedBriefs=[initialBrief,...scheduledBriefs];",
+        "if(deepLink===encodeURIComponent(initialBrief.id))open(initialBrief.id);":
+            "if(sharedBriefs.some(p=>encodeURIComponent(p.id)===deepLink))open(deepLink);",
+        "   sharedBriefs=posts.filter(":
+            "   const serverBriefs=posts.filter(",
+        "     assetPath(p.thumbnail)&&assetPath(p.pdf));":
+            "     assetPath(p.thumbnail)&&assetPath(p.pdf));\n"
+            "   const editionKey=p=>p.createdAt.slice(0,10)+'|'+p.title.normalize('NFKC').toLowerCase().replace(/[\\p{P}\\p{S}\\s]/gu,'');\n"
+            "   const byEdition=new Map([...serverBriefs,...scheduledBriefs].map(p=>[editionKey(p),p]));\n"
+            "   sharedBriefs=[...byEdition.values()];",
+    }
+    for original, replacement in anchors.items():
+        if issue.count(original) != 1:
+            raise ValueError(f"Expected one ISSUE BRIEF integration point: {original}")
+        issue = issue.replace(original, replacement, 1)
+    pages["issue-report"] = base64.b64encode(issue.encode()).decode()
+    return len(posts)
+
+
 root = Path(__file__).resolve().parents[1]
 source = root / "public"
 output = root / "dist"
@@ -108,5 +168,6 @@ for path in sorted(edition_dir.glob("*.json")):
     print(f"{post['title']} ({post['noticeCount']})")
 
 pages["board"] = base64.b64encode(index_support_notices(board).encode()).decode()
+print(f"ISSUE BRIEF editions: {add_issue_briefs(pages, root / 'issue-briefs', source, today)}")
 copytree(source, output, dirs_exist_ok=True)
 (output / "index.html").write_text(replace_json(html, pages_match, pages))
