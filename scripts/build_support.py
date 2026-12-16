@@ -171,3 +171,6 @@ pages["board"] = base64.b64encode(index_support_notices(board).encode()).decode(
 print(f"ISSUE BRIEF editions: {add_issue_briefs(pages, root / 'issue-briefs', source, today)}")
 copytree(source, output, dirs_exist_ok=True)
 (output / "index.html").write_text(replace_json(html, pages_match, pages))
+
+from render_home import render_home
+render_home(output, pages, embedded_json)
