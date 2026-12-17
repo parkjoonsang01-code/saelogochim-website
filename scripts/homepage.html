@@ -119,30 +119,17 @@
       z-index: 2;
     }
 
-    /* Hero contrast and room for wrapped Korean copy */
-    #view-home .hero-shade {
-      position:absolute; inset:0;
-      background:linear-gradient(90deg,rgba(3,16,34,.85),rgba(4,20,39,.72) 56%,rgba(4,20,39,.64) 76%,rgba(4,20,39,.25));
+    /* Banner typography only */
+    #view-home .hero-slide p {
+      color:#fff; font-size:clamp(16px,1.6vw,19px); font-weight:700;
+      line-height:1.6; text-wrap:pretty;
+      text-shadow:0 0 1px #061224,0 1px 2px #061224,0 0 4px #061224,0 2px 8px #061224;
     }
-    .hero-slide p.hero-description {
-      color:#fff; font-size:clamp(16px,1.5vw,19px); font-weight:600;
-      line-height:1.7; word-break:keep-all; overflow-wrap:anywhere;
-      text-shadow:0 1px 4px rgba(0,0,0,.55); text-wrap:pretty;
+    #view-home .hero-slide :is(h1,h2) {
+      text-shadow:0 1px 3px rgba(3,14,28,.9),0 2px 10px rgba(3,14,28,.75);
     }
-    .hero-slide :is(h1,h2) {text-shadow:0 2px 8px rgba(0,0,0,.35)}
-    .hero-slide span.inline-flex {background:rgba(4,21,44,.78);color:#d7efff}
-    @media(max-width:1023px){
-      #view-home .hero-shade {background:linear-gradient(110deg,rgba(3,16,34,.81),rgba(4,20,39,.65))}
-      .hero-slide p.hero-description {font-size:clamp(16px,2.3vw,18px)}
-    }
-    @media(max-width:639px){
-      #view-home section[aria-label="주요 사업 배너"] {display:grid;height:auto;min-height:540px}
-      #view-home .hero-slide {position:relative;grid-area:1/1;min-width:0}
-      .hero-slide>img {position:absolute;inset:0}
-      #view-home .hero-slide>.flex {position:relative;min-height:100%;padding:36px 0 104px}
-      #view-home .hero-slide>.flex>div {padding:0 20px}
-      .hero-slide .mt-8 {margin-top:22px}
-      .hero-slide span.inline-flex {font-size:10px;letter-spacing:.1em}
+    #view-home .hero-slide span.inline-flex {
+      text-shadow:0 1px 2px #061224,0 0 4px #061224;
     }
 
     /* Fallback Image Gradient */
@@ -253,7 +240,7 @@
         <!-- Slide 1 -->
         <div class="hero-slide is-active" data-slide="0">
           <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1800&q=85" alt="기업 비즈니스 성장 전략 컨설팅" onerror="this.style.display='none'" class="w-full h-full object-cover">
-          <div class="hero-shade" aria-hidden="true"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-[#061224]/92 via-[#0A1D37]/80 to-[#0A1D37]/45"></div>
           <div class="absolute inset-0 flex items-center">
             <div class="max-w-[1260px] w-full mx-auto px-6 pb-12">
               <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#7CC4FF] text-xs font-extrabold tracking-[0.16em] uppercase mb-5">
@@ -263,7 +250,7 @@
               <h1 class="text-3xl sm:text-5xl lg:text-[54px] font-black text-white leading-[1.2] tracking-tight max-w-3xl">
                 기업의 다음 성장단계를<br class="hidden sm:block"> 설계합니다
               </h1>
-              <p class="mt-5 hero-description max-w-2xl">
+              <p class="mt-5 text-sm sm:text-base lg:text-[17px] text-slate-200/90 leading-relaxed max-w-2xl">
                 (주)새로고침은 창업기업과 중소기업의 사업화, 해외시장 진출 및 성장역량 강화를 지원합니다. 기업별 성장 과제를 진단하고 시장검증부터 실증, 투자유치, 교육까지 실행 중심의 맞춤형 지원을 제공합니다.
               </p>
               <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -281,7 +268,7 @@
         <!-- Slide 2: MPTI -->
         <div class="hero-slide" data-slide="1">
           <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1800&q=85" alt="MPTI 기업 맞춤형 기술사업화 컨설팅" onerror="this.style.display='none'" class="w-full h-full object-cover">
-          <div class="hero-shade" aria-hidden="true"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-[#061224]/92 via-[#0A1D37]/82 to-[#0A1D37]/45"></div>
           <div class="absolute inset-0 flex items-center">
             <div class="max-w-[1260px] w-full mx-auto px-6 pb-12">
               <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#7CC4FF] text-xs font-extrabold tracking-[0.16em] uppercase mb-5">
@@ -290,7 +277,7 @@
               <h2 class="text-3xl sm:text-5xl lg:text-[52px] font-black text-white leading-[1.2] tracking-tight max-w-3xl">
                 MPTI · 기업 맞춤형<br>사업화 컨설팅
               </h2>
-              <p class="mt-5 hero-description max-w-2xl">
+              <p class="mt-5 text-sm sm:text-base lg:text-[17px] text-slate-200/90 leading-relaxed max-w-2xl">
                 시장·고객 가설 검증(M)부터 MVP·PoC 실증(P), 기술사업화 BM 고도화(T), 투자유치 IR 설계(I)까지 기술과 아이템의 실질적 시장 안착을 지원합니다.
               </p>
               <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -305,7 +292,7 @@
         <!-- Slide 3: GLOV -->
         <div class="hero-slide" data-slide="2">
           <img src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1800&q=85" alt="GLOV 실전 글로벌진출 컨설팅" onerror="this.style.display='none'" class="w-full h-full object-cover">
-          <div class="hero-shade" aria-hidden="true"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-[#041838]/92 via-[#00367A]/80 to-[#0052BB]/45"></div>
           <div class="absolute inset-0 flex items-center">
             <div class="max-w-[1260px] w-full mx-auto px-6 pb-12">
               <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#93C5FD] text-xs font-extrabold tracking-[0.16em] uppercase mb-5">
@@ -314,7 +301,7 @@
               <h2 class="text-3xl sm:text-5xl lg:text-[52px] font-black text-white leading-[1.2] tracking-tight max-w-3xl">
                 GLOV · 실전 글로벌진출<br>컨설팅
               </h2>
-              <p class="mt-5 hero-description max-w-2xl">
+              <p class="mt-5 text-sm sm:text-base lg:text-[17px] text-slate-100/90 leading-relaxed max-w-2xl">
                 베트남 및 글로벌 목표시장 진출 진단(G), 제품·가격·채널 현지화(L), 현지 파트너·바이어 연결(O), 후속 협의 및 사업화(V)까지 전 과정을 실행합니다.
               </p>
               <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -329,7 +316,7 @@
         <!-- Slide 4: 1STEP -->
         <div class="hero-slide" data-slide="3">
           <img src="https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1800&q=85" alt="1STEP 단계별 역량 강화 교육" onerror="this.style.display='none'" class="w-full h-full object-cover">
-          <div class="hero-shade" aria-hidden="true"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-[#05232E]/92 via-[#08536B]/80 to-[#087F9C]/45"></div>
           <div class="absolute inset-0 flex items-center">
             <div class="max-w-[1260px] w-full mx-auto px-6 pb-12">
               <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#99F6E4] text-xs font-extrabold tracking-[0.16em] uppercase mb-5">
@@ -338,7 +325,7 @@
               <h2 class="text-3xl sm:text-5xl lg:text-[52px] font-black text-white leading-[1.2] tracking-tight max-w-3xl">
                 1STEP · 단계별 역량 강화<br>전주기 교육
               </h2>
-              <p class="mt-5 hero-description max-w-2xl">
+              <p class="mt-5 text-sm sm:text-base lg:text-[17px] text-slate-100/90 leading-relaxed max-w-2xl">
                 창업역량(Startup), 수출역량(Trade), 투자역량(Expertise), 실전 IR 코칭(Pitching)까지 기관과 기업의 수요에 맞춘 실습 중심 교육 과정을 운영합니다.
               </p>
               <div class="mt-8 flex flex-wrap items-center gap-3">
