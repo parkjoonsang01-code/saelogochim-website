@@ -174,3 +174,28 @@ copytree(source, output, dirs_exist_ok=True)
 
 from render_home import render_home
 render_home(output, pages, embedded_json)
+
+
+# Search engines should use the official custom domain.
+canonical_url = "https://gotosaelo.com/"
+homepage_path = output / "index.html"
+homepage = homepage_path.read_text(encoding="utf-8")
+if not re.search(r'<link\b[^>]*\brel=["\']canonical["\']', homepage, re.I):
+    homepage = homepage.replace(
+        "</head>", f'  <link rel="canonical" href="{canonical_url}">\n</head>', 1
+    )
+    homepage_path.write_text(homepage, encoding="utf-8")
+
+# Only include the canonical public page. Section anchors are not separate URLs.
+(output / "robots.txt").write_text(
+    "User-agent: *\nAllow: /\n"
+    f"Sitemap: {canonical_url}sitemap.xml\n",
+    encoding="utf-8",
+)
+(output / "sitemap.xml").write_text(
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    f"  <url><loc>{canonical_url}</loc></url>\n"
+    "</urlset>\n",
+    encoding="utf-8",
+)
