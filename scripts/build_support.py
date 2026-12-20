@@ -186,6 +186,18 @@ if not re.search(r'<link\b[^>]*\brel=["\']canonical["\']', homepage, re.I):
     )
     homepage_path.write_text(homepage, encoding="utf-8")
 
+# Naver Search Advisor ownership verification, placed in the published HTML head.
+verification_tag = '  <meta name="naver-site-verification" content="9972d0e2dc570488eea4c142badff47d60341045" />'
+if verification_tag not in homepage:
+    homepage = re.sub(
+        r'<meta\b[^>]*\bname=["\']naver-site-verification["\'][^>]*>\s*',
+        "", homepage, flags=re.I,
+    )
+    if "</head>" not in homepage:
+        raise ValueError("Homepage head missing for Naver site verification")
+    homepage = homepage.replace("</head>", verification_tag + "\n</head>", 1)
+    homepage_path.write_text(homepage, encoding="utf-8")
+
 # Only include the canonical public page. Section anchors are not separate URLs.
 (output / "robots.txt").write_text(
     "User-agent: *\nAllow: /\n"
