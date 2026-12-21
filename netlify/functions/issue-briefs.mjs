@@ -206,7 +206,11 @@ export function createHandler({store, verifyUser, secret, secretHash = secret ? 
 }
 
 export default async function handle(request) {
-  const useProduction = new URL(request.url).origin === origin;
+  const requestedOrigin = new URL(request.url).origin;
+  // The verified public custom domain must read the same published issue catalog.
+  // Keep publication writes restricted to the existing canonical API origin.
+  const useProduction = requestedOrigin === origin
+    || (requestedOrigin === 'https://gotosaelo.com' && ['GET','HEAD'].includes(request.method));
   const store = getStore({name:useProduction ? 'issue-briefs-v1' : 'issue-briefs-preview-v1',consistency:'strong'});
   const config = useProduction && request.headers.has('authorization')
     ? await getStore({name:'issue-brief-config-v1',consistency:'strong'}).get('credentials',{type:'json'})
