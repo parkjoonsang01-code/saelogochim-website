@@ -1,0 +1,32 @@
+name: Publish Issue Brief
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'issue-briefs/*.json'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Publish changed issue brief
+        env:
+          ISSUE_BRIEF_PUBLISH_TOKEN: ${{ secrets.ISSUE_BRIEF_PUBLISH_TOKEN }}
+        run: |
+          CHANGED=$(git diff --name-only HEAD~1 HEAD -- 'issue-briefs/*.json')
+          for json_file in $CHANGED; do
+            [ -f "$json_file" ] || continue
+            base="${json_file%.json}"
+            if [ -f "${base}.pdf" ] && [ -f "${base}.png" ]; then
+              node scripts/publish.mjs "$json_file" "${base}.pdf" "${base}.png"
+            fi
+          done
