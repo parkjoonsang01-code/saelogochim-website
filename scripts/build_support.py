@@ -161,7 +161,9 @@ for path in sorted(edition_dir.glob("*.json")):
     if path.stem != edition.isoformat() or edition > today:
         raise ValueError(f"Invalid or future edition: {path.name}")
     released_at = datetime.combine(edition, time(7), KST)
-    entries = json.loads(path.read_text())
+    raw = path.read_text().strip()
+    raw = raw[10:].strip() if raw.startswith("JSON_START") else raw
+    entries = json.loads(raw)
     if not isinstance(entries, list):
         raise ValueError(f"Expected a list of programs: {path.name}")
     board, post = update_board(board, edition, entries, released_at)
