@@ -26,24 +26,22 @@
   <p id="status" class="status" role="status" aria-live="polite" hidden></p>
 
   <section id="login-card" class="card">
-    <h2>관리자 인증 (GitHub 토큰)</h2>
+    <h2>관리자 로그인</h2>
     <p class="hint">
-      홈페이지 저장소(<code>parkjoonsang01-code/saelogochim-website</code>)에 쓰기 권한(<code>repo</code>)이 있는
-      GitHub Personal Access Token으로 로그인합니다. 게시·수정·삭제 시 GitHub에 즉시 반영되며
-      약 30~60초 후 <strong>gotosaelo.com</strong>에 자동 배포됩니다.
+      Cloudflare Pages에 설정한 <strong>관리자 비밀번호</strong>를 입력하세요.
+      게시·수정·삭제 시 약 30~60초 후 <strong>gotosaelo.com</strong>에 자동 배포됩니다.
     </p>
     <form id="login-form">
       <label>
-        GitHub Personal Access Token
-        <input id="token-input" name="token" type="password" placeholder="ghp_... 또는 github_pat_..." autocomplete="off" required>
+        관리자 비밀번호
+        <input id="password-input" name="password" type="password" placeholder="관리자 비밀번호 입력" autocomplete="current-password" required>
       </label>
       <label class="checkbox-row">
-        <input id="remember-token" type="checkbox" checked>
-        <span>이 브라우저에 토큰 저장 (공용 PC에서는 체크 해제)</span>
+        <input id="remember-login" type="checkbox" checked>
+        <span>이 브라우저에서 로그인 유지 (공용 PC에서는 체크 해제)</span>
       </label>
       <div class="actions">
         <button type="submit" class="btn-primary">관리자 로그인</button>
-        <a class="btn-link" href="https://github.com/settings/tokens/new?scopes=repo&description=gotosaelo-admin" target="_blank" rel="noopener noreferrer">새 토큰 발급 ↗</a>
       </div>
     </form>
   </section>

@@ -1,9 +1,6 @@
 (() => {
-  const OWNER = 'parkjoonsang01-code';
-  const REPO = 'saelogochim-website';
-  const BRANCH = 'main';
-  const API_BASE = `https://api.github.com/repos/${OWNER}/${REPO}`;
-  const TOKEN_KEY = 'gotosaelo_admin_gh_token';
+  const API_URL = '/api/admin';
+  const PASS_KEY = 'gotosaelo_admin_pw';
   const MAX_PDF = 2_850_000;
   const MAX_IMAGE = 1_050_000;
 
@@ -19,7 +16,7 @@
   ];
 
   const byId = id => document.getElementById(id);
-  let token = '';
+  let password = '';
   let editingIssue = null;
   let issueCache = [];
   let briefingCache = [];
@@ -54,91 +51,26 @@
     return bytesToBase64(new TextEncoder().encode(str));
   }
 
-  function base64ToUtf8(b64) {
-    const clean = b64.replace(/\s+/g, '');
-    const bin = atob(clean);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder('utf-8').decode(bytes);
-  }
-
   async function sha256Hex(buffer) {
     const hash = await crypto.subtle.digest('SHA-256', buffer);
     return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
-  async function gh(path, options = {}) {
-    const url = path.startsWith('https://') ? path : `${API_BASE}${path}`;
-    const res = await fetch(url, {
-      ...options,
+  async function apiCall(payload) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
       headers: {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': `Bearer ${token}`,
-        'X-GitHub-Api-Version': '2022-11-28',
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(options.headers || {})
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${password}`
       },
+      body: JSON.stringify(payload),
       cache: 'no-store'
     });
-    if (res.status === 204) return null;
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const msg = data.message || `GitHub API 오류 (HTTP ${res.status})`;
-      throw new Error(msg);
+      throw new Error(data.error || `요청 실패 (HTTP ${res.status})`);
     }
     return data;
-  }
-
-  // Atomic multi-file commit via Git Data API (upserts + deletes in ONE Cloudflare Pages build)
-  async function atomicCommit(message, changes) {
-    // changes: Array<{ path: string, contentBase64?: string, delete?: boolean }>
-    const ref = await gh(`/git/ref/heads/${BRANCH}`);
-    const headSha = ref.object.sha;
-    const headCommit = await gh(`/git/commits/${headSha}`);
-    const baseTreeSha = headCommit.tree.sha;
-
-    const treeItems = [];
-    for (const change of changes) {
-      if (change.delete) {
-        treeItems.push({ path: change.path, mode: '100644', type: 'blob', sha: null });
-      } else {
-        const blob = await gh('/git/blobs', {
-          method: 'POST',
-          body: JSON.stringify({ content: change.contentBase64, encoding: 'base64' })
-        });
-        treeItems.push({ path: change.path, mode: '100644', type: 'blob', sha: blob.sha });
-      }
-    }
-
-    const newTree = await gh('/git/trees', {
-      method: 'POST',
-      body: JSON.stringify({ base_tree: baseTreeSha, tree: treeItems })
-    });
-    const newCommit = await gh('/git/commits', {
-      method: 'POST',
-      body: JSON.stringify({ message, tree: newTree.sha, parents: [headSha] })
-    });
-    await gh(`/git/refs/heads/${BRANCH}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ sha: newCommit.sha, force: false })
-    });
-    return newCommit.sha;
-  }
-
-  async function readTextFile(path) {
-    const file = await gh(`/contents/${encodeURIComponent(path).replace(/%2F/g, '/')}?ref=${BRANCH}`);
-    if (file.content) return base64ToUtf8(file.content);
-    const blob = await gh(`/git/blobs/${file.sha}`);
-    return base64ToUtf8(blob.content);
-  }
-
-  async function fileExists(path) {
-    try {
-      await gh(`/contents/${encodeURIComponent(path).replace(/%2F/g, '/')}?ref=${BRANCH}`);
-      return true;
-    } catch {
-      return false;
-    }
   }
 
   async function fileToPngBytes(file) {
@@ -149,7 +81,6 @@
       if (bytes.length > MAX_IMAGE) throw new Error('썸네일 파일이 1.05 MB를 초과합니다.');
       return bytes;
     }
-    // Convert JPEG/WebP to PNG via Canvas
     const url = URL.createObjectURL(file);
     try {
       const img = await new Promise((resolve, reject) => {
@@ -171,30 +102,8 @@
     }
   }
 
-  async function loadIssues() {
+  function renderIssues() {
     const listEl = byId('issue-list');
-    listEl.innerHTML = '<li class="empty">IssueBrief 목록을 불러오는 중...</li>';
-    let entries = [];
-    try {
-      entries = await gh(`/contents/issue-briefs?ref=${BRANCH}`);
-    } catch {
-      entries = [];
-    }
-    const jsonFiles = (Array.isArray(entries) ? entries : [])
-      .filter(f => f.type === 'file' && /^20\d{2}-\d{2}-\d{2}\.json$/.test(f.name) && f.size > 0)
-      .sort((a, b) => b.name.localeCompare(a.name));
-
-    issueCache = [];
-    for (const f of jsonFiles) {
-      try {
-        const text = await readTextFile(f.path);
-        const data = JSON.parse(text);
-        issueCache.push({ ...data, _path: f.path });
-      } catch {
-        // skip malformed file
-      }
-    }
-
     listEl.replaceChildren();
     if (!issueCache.length) {
       listEl.innerHTML = '<li class="empty">등록된 IssueBrief 게시물이 없습니다.</li>';
@@ -218,6 +127,45 @@
       );
       listEl.append(li);
     }
+  }
+
+  function renderBriefings() {
+    const listEl = byId('briefing-list');
+    listEl.replaceChildren();
+    if (!briefingCache.length) {
+      listEl.innerHTML = '<li class="empty">등록된 지원사업 브리핑이 없습니다.</li>';
+      return;
+    }
+    for (const item of briefingCache) {
+      const li = document.createElement('li');
+      li.className = 'item-row';
+      li.innerHTML = `
+        <div class="item-main">
+          <div class="item-info">
+            <div class="item-meta">briefings/${escapeHtml(item.date)}.json</div>
+            <div class="item-title">${escapeHtml(item.date)} 정부지원사업 브리핑</div>
+          </div>
+          <div class="item-btns"></div>
+        </div>
+        <ul class="sub-list" hidden></ul>`;
+      const btns = li.querySelector('.item-btns');
+      const subList = li.querySelector('.sub-list');
+      btns.append(
+        makeBtn('공고 보기 / 개별 삭제', 'btn-ghost', e => toggleBriefingNotices(item, subList, e.currentTarget)),
+        makeBtn('날짜 전체 삭제', 'btn-danger', e => deleteBriefingDay(item, e.currentTarget))
+      );
+      listEl.append(li);
+    }
+  }
+
+  async function loadAll() {
+    byId('issue-list').innerHTML = '<li class="empty">불러오는 중...</li>';
+    byId('briefing-list').innerHTML = '<li class="empty">불러오는 중...</li>';
+    const data = await apiCall({ action: 'list' });
+    issueCache = data.issues || [];
+    briefingCache = data.briefings || [];
+    renderIssues();
+    renderBriefings();
   }
 
   function openIssueForm(post = null) {
@@ -245,7 +193,7 @@
     const form = event.currentTarget;
     const submitBtn = form.querySelector('[type=submit]');
     submitBtn.disabled = true;
-    showStatus('IssueBrief 저장 및 GitHub 커밋 중...');
+    showStatus('IssueBrief 저장 및 자동 배포 준비 중...');
     try {
       const d = form.elements.date.value.trim();
       if (!/^20\d{2}-\d{2}-\d{2}$/.test(d)) throw new Error('발행일 형식은 YYYY-MM-DD입니다.');
@@ -292,10 +240,14 @@
         contentBase64: utf8ToBase64(JSON.stringify(meta, null, 2) + '\n')
       });
 
-      await atomicCommit(`admin: ${editingIssue ? 'update' : 'publish'} issue brief ${d}`, changes);
+      await apiCall({
+        action: 'commit',
+        message: `admin: ${editingIssue ? 'update' : 'publish'} issue brief ${d}`,
+        changes
+      });
       form.hidden = true;
       editingIssue = null;
-      await loadIssues();
+      await loadAll();
       showStatus(`「${meta.title}」 저장 완료! 약 30~60초 후 gotosaelo.com에 자동 배포됩니다.`, 'ok');
     } catch (err) {
       showStatus(err.message, 'err');
@@ -309,16 +261,17 @@
     btn.disabled = true;
     showStatus(`IssueBrief (${post.date}) 삭제 중...`);
     try {
-      const changes = [{ path: `issue-briefs/${post.date}.json`, delete: true }];
-      for (const ext of ['pdf', 'png']) {
-        const assetPath = `public/issue-brief/files/${post.date}.${ext}`;
-        if (await fileExists(assetPath)) {
-          changes.push({ path: assetPath, delete: true });
-        }
-      }
-      await atomicCommit(`admin: delete issue brief ${post.date}`, changes);
+      await apiCall({
+        action: 'commit',
+        message: `admin: delete issue brief ${post.date}`,
+        changes: [
+          { path: `issue-briefs/${post.date}.json`, delete: true },
+          { path: `public/issue-brief/files/${post.date}.pdf`, delete: true },
+          { path: `public/issue-brief/files/${post.date}.png`, delete: true }
+        ]
+      });
       byId('issue-form').hidden = true;
-      await loadIssues();
+      await loadAll();
       showStatus(`「${post.title}」 삭제 완료! 약 30~60초 후 gotosaelo.com에 자동 반영됩니다.`, 'ok');
     } catch (err) {
       showStatus(err.message, 'err');
@@ -334,47 +287,6 @@
     return arr;
   }
 
-  async function loadBriefings() {
-    const listEl = byId('briefing-list');
-    listEl.innerHTML = '<li class="empty">오늘의지원사업 목록을 불러오는 중...</li>';
-    let entries = [];
-    try {
-      entries = await gh(`/contents/briefings?ref=${BRANCH}`);
-    } catch {
-      entries = [];
-    }
-    const jsonFiles = (Array.isArray(entries) ? entries : [])
-      .filter(f => f.type === 'file' && /^20\d{2}-\d{2}-\d{2}\.json$/.test(f.name) && f.size > 0)
-      .sort((a, b) => b.name.localeCompare(a.name));
-
-    briefingCache = jsonFiles.map(f => ({ date: f.name.replace(/\.json$/, ''), path: f.path, size: f.size }));
-    listEl.replaceChildren();
-    if (!briefingCache.length) {
-      listEl.innerHTML = '<li class="empty">등록된 지원사업 브리핑이 없습니다.</li>';
-      return;
-    }
-    for (const item of briefingCache) {
-      const li = document.createElement('li');
-      li.className = 'item-row';
-      li.innerHTML = `
-        <div class="item-main">
-          <div class="item-info">
-            <div class="item-meta">briefings/${escapeHtml(item.date)}.json</div>
-            <div class="item-title">${escapeHtml(item.date)} 정부지원사업 브리핑</div>
-          </div>
-          <div class="item-btns"></div>
-        </div>
-        <ul class="sub-list" hidden></ul>`;
-      const btns = li.querySelector('.item-btns');
-      const subList = li.querySelector('.sub-list');
-      btns.append(
-        makeBtn('공고 보기 / 개별 삭제', 'btn-ghost', e => toggleBriefingNotices(item, subList, e.currentTarget)),
-        makeBtn('날짜 전체 삭제', 'btn-danger', e => deleteBriefingDay(item, e.currentTarget))
-      );
-      listEl.append(li);
-    }
-  }
-
   async function toggleBriefingNotices(item, subList, btn) {
     if (!subList.hidden) {
       subList.hidden = true;
@@ -383,7 +295,7 @@
     }
     btn.disabled = true;
     try {
-      const raw = await readTextFile(item.path);
+      const { raw } = await apiCall({ action: 'read_briefing', date: item.date });
       const notices = parseBriefingText(raw);
       subList.replaceChildren();
       if (!notices.length) {
@@ -415,13 +327,21 @@
     try {
       const next = notices.filter((_, i) => i !== idx);
       if (next.length === 0) {
-        await atomicCommit(`admin: delete empty briefing ${item.date}`, [{ path: item.path, delete: true }]);
-        await loadBriefings();
+        await apiCall({
+          action: 'commit',
+          message: `admin: delete empty briefing ${item.date}`,
+          changes: [{ path: item.path, delete: true }]
+        });
+        await loadAll();
       } else {
-        await atomicCommit(`admin: remove notice from briefing ${item.date}`, [{
-          path: item.path,
-          contentBase64: utf8ToBase64(JSON.stringify(next, null, 2) + '\n')
-        }]);
+        await apiCall({
+          action: 'commit',
+          message: `admin: remove notice from briefing ${item.date}`,
+          changes: [{
+            path: item.path,
+            contentBase64: utf8ToBase64(JSON.stringify(next, null, 2) + '\n')
+          }]
+        });
         subList.hidden = true;
         await toggleBriefingNotices(item, subList, toggleBtn);
       }
@@ -437,8 +357,12 @@
     btn.disabled = true;
     showStatus(`${item.date} 브리핑 삭제 중...`);
     try {
-      await atomicCommit(`admin: delete briefing ${item.date}`, [{ path: item.path, delete: true }]);
-      await loadBriefings();
+      await apiCall({
+        action: 'commit',
+        message: `admin: delete briefing ${item.date}`,
+        changes: [{ path: item.path, delete: true }]
+      });
+      await loadAll();
       showStatus(`${item.date} 브리핑 삭제 완료! 약 30~60초 후 gotosaelo.com에 자동 반영됩니다.`, 'ok');
     } catch (err) {
       showStatus(err.message, 'err');
@@ -471,22 +395,23 @@
         end,
         rolling
       };
-      const path = `briefings/${d}.json`;
-      let list = [];
-      if (await fileExists(path)) {
-        list = parseBriefingText(await readTextFile(path));
-      }
+      const { raw } = await apiCall({ action: 'read_briefing', date: d });
+      const list = parseBriefingText(raw);
       if (list.some(item => item.url === entry.url)) {
         throw new Error('해당 날짜 브리핑에 동일한 공고 URL이 이미 등록되어 있습니다.');
       }
       list.unshift(entry);
-      await atomicCommit(`admin: add support notice (${d})`, [{
-        path,
-        contentBase64: utf8ToBase64(JSON.stringify(list, null, 2) + '\n')
-      }]);
+      await apiCall({
+        action: 'commit',
+        message: `admin: add support notice (${d})`,
+        changes: [{
+          path: `briefings/${d}.json`,
+          contentBase64: utf8ToBase64(JSON.stringify(list, null, 2) + '\n')
+        }]
+      });
       form.hidden = true;
       form.reset();
-      await loadBriefings();
+      await loadAll();
       showStatus(`「${entry.title}」 게시 완료! 약 30~60초 후 gotosaelo.com에 자동 배포됩니다.`, 'ok');
     } catch (err) {
       showStatus(err.message, 'err');
@@ -505,13 +430,17 @@
       const d = form.elements.date.value.trim();
       const arr = parseBriefingText(form.elements.payload.value);
       if (!arr.length) throw new Error('최소 1건 이상의 공고가 필요합니다.');
-      await atomicCommit(`admin: publish briefing ${d}`, [{
-        path: `briefings/${d}.json`,
-        contentBase64: utf8ToBase64(JSON.stringify(arr, null, 2) + '\n')
-      }]);
+      await apiCall({
+        action: 'commit',
+        message: `admin: publish briefing ${d}`,
+        changes: [{
+          path: `briefings/${d}.json`,
+          contentBase64: utf8ToBase64(JSON.stringify(arr, null, 2) + '\n')
+        }]
+      });
       form.hidden = true;
       form.reset();
-      await loadBriefings();
+      await loadAll();
       showStatus(`${d} 브리핑 (${arr.length}건) 게시 완료! 약 30~60초 후 gotosaelo.com에 자동 배포됩니다.`, 'ok');
     } catch (err) {
       showStatus(err.message, 'err');
@@ -533,37 +462,31 @@
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  async function authenticate(candidateToken, remember) {
-    token = candidateToken.trim();
-    showStatus('GitHub 관리자 권한을 확인하는 중...');
+  async function authenticate(candidatePassword, remember) {
+    password = candidatePassword.trim();
+    showStatus('관리자 비밀번호 확인 중...');
     try {
-      const [me, repo] = await Promise.all([
-        gh('https://api.github.com/user'),
-        gh('')
-      ]);
-      if (!repo.permissions || !repo.permissions.push) {
-        throw new Error('이 토큰에는 저장소 쓰기(repo) 권한이 없습니다.');
-      }
+      const info = await apiCall({ action: 'login' });
       if (remember) {
-        localStorage.setItem(TOKEN_KEY, token);
+        localStorage.setItem(PASS_KEY, password);
       } else {
-        localStorage.removeItem(TOKEN_KEY);
-        sessionStorage.setItem(TOKEN_KEY, token);
+        localStorage.removeItem(PASS_KEY);
+        sessionStorage.setItem(PASS_KEY, password);
       }
-      byId('user-badge').textContent = `관리자: ${me.login}`;
+      byId('user-badge').textContent = `관리자 (${info.login})`;
       byId('login-card').hidden = true;
       byId('user-bar').hidden = false;
       byId('workspace').hidden = false;
       showStatus('');
-      await Promise.all([loadIssues(), loadBriefings()]);
+      await loadAll();
     } catch (err) {
-      token = '';
-      localStorage.removeItem(TOKEN_KEY);
-      sessionStorage.removeItem(TOKEN_KEY);
+      password = '';
+      localStorage.removeItem(PASS_KEY);
+      sessionStorage.removeItem(PASS_KEY);
       byId('login-card').hidden = false;
       byId('user-bar').hidden = true;
       byId('workspace').hidden = true;
-      showStatus(`인증 실패: ${err.message}`, 'err');
+      showStatus(err.message, 'err');
     }
   }
 
@@ -578,14 +501,14 @@
 
     byId('login-form').addEventListener('submit', e => {
       e.preventDefault();
-      authenticate(byId('token-input').value, byId('remember-token').checked);
+      authenticate(byId('password-input').value, byId('remember-login').checked);
     });
 
     byId('logout').onclick = () => {
-      token = '';
-      localStorage.removeItem(TOKEN_KEY);
-      sessionStorage.removeItem(TOKEN_KEY);
-      byId('token-input').value = '';
+      password = '';
+      localStorage.removeItem(PASS_KEY);
+      sessionStorage.removeItem(PASS_KEY);
+      byId('password-input').value = '';
       byId('workspace').hidden = true;
       byId('user-bar').hidden = true;
       byId('login-card').hidden = false;
@@ -595,7 +518,7 @@
     byId('refresh-all').onclick = async () => {
       showStatus('목록을 새로 불러오는 중...');
       try {
-        await Promise.all([loadIssues(), loadBriefings()]);
+        await loadAll();
         showStatus('최신 목록으로 갱신했습니다.', 'ok');
       } catch (err) {
         showStatus(err.message, 'err');
@@ -641,8 +564,8 @@
     byId('json-cancel-btn').onclick = () => { byId('json-form').hidden = true; };
     byId('json-form').addEventListener('submit', saveJsonBriefing);
 
-    const saved = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
-    if (saved) authenticate(saved, Boolean(localStorage.getItem(TOKEN_KEY)));
+    const saved = localStorage.getItem(PASS_KEY) || sessionStorage.getItem(PASS_KEY);
+    if (saved) authenticate(saved, Boolean(localStorage.getItem(PASS_KEY)));
   }
 
   init();
