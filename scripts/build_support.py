@@ -91,6 +91,9 @@ def index_support_notices(board):
 def add_issue_briefs(pages, edition_dir, public, today):
     posts = []
     for path in sorted(edition_dir.glob("*.json")):
+        if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", path.stem) or path.stat().st_size == 0:
+            print(f"Skipping invalid or empty ISSUE BRIEF file: {path.name}")
+            continue
         edition = date.fromisoformat(path.stem)
         if path.stem != edition.isoformat() or edition > today:
             raise ValueError(f"Invalid ISSUE BRIEF date: {path.name}")
@@ -157,6 +160,9 @@ pages_match, pages = embedded_json(html, "page-data")
 board = base64.b64decode(pages["board"], validate=True).decode()
 
 for path in sorted(edition_dir.glob("*.json")):
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", path.stem) or path.stat().st_size == 0:
+        print(f"Skipping invalid or empty briefing file: {path.name}")
+        continue
     edition = date.fromisoformat(path.stem)
     if path.stem != edition.isoformat() or edition > today:
         raise ValueError(f"Invalid or future edition: {path.name}")
