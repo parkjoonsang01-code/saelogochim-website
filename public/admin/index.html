@@ -4,31 +4,164 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>ISSUE BRIEF 관리 | 새로고침</title>
+  <title>게시물 관리 | (주)새로고침</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="/admin/admin.css">
-  <script defer src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
   <script defer src="/admin/admin.js"></script>
 </head>
 <body>
 <main>
-  <header><a href="/#issue-report">ISSUE BRIEF 게시판</a><h1>ISSUE BRIEF 관리</h1></header>
-  <div class="actions"><button id="login">관리자 로그인</button><button id="logout" hidden>로그아웃</button></div>
-  <p id="status" role="status" aria-live="polite"></p>
-  <section id="workspace" hidden>
-    <h2>게시물</h2>
-    <ul id="posts"></ul>
-    <button id="create" type="button">새 게시물</button>
-    <form id="form" hidden>
-      <h2 id="form-title">게시물 작성</h2>
-      <label>제목<input name="title" maxlength="160" required></label>
-      <label>발행일<input name="date" type="date" required></label>
-      <label>회차<input name="volume" maxlength="60" placeholder="ISSUE BRIEF 제3호" required></label>
-      <label>분류<input name="category" maxlength="40" value="산업전망" required></label>
-      <label>요약<textarea name="summary" maxlength="3000" rows="5" required></textarea></label>
-      <label>PDF · 최대 2.85 MB<input name="pdf" type="file" accept="application/pdf,.pdf"></label>
-      <label>대표 썸네일 · PNG/JPEG · 최대 1.05 MB<input name="thumbnail" type="file" accept="image/png,image/jpeg"></label>
-      <div class="actions"><button type="submit">공개 저장</button><button id="cancel" type="button">취소</button></div>
+  <header class="topbar">
+    <div>
+      <a class="back-link" href="/">← gotosaelo.com 홈으로</a>
+      <h1>새로고침 게시물 관리자</h1>
+    </div>
+    <div id="user-bar" class="user-bar" hidden>
+      <span id="user-badge" class="badge"></span>
+      <button id="refresh-all" type="button" class="btn-ghost">새로고침</button>
+      <button id="logout" type="button" class="btn-ghost">로그아웃</button>
+    </div>
+  </header>
+
+  <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+  <section id="login-card" class="card">
+    <h2>관리자 인증 (GitHub 토큰)</h2>
+    <p class="hint">
+      홈페이지 저장소(<code>parkjoonsang01-code/saelogochim-website</code>)에 쓰기 권한(<code>repo</code>)이 있는
+      GitHub Personal Access Token으로 로그인합니다. 게시·수정·삭제 시 GitHub에 즉시 반영되며
+      약 30~60초 후 <strong>gotosaelo.com</strong>에 자동 배포됩니다.
+    </p>
+    <form id="login-form">
+      <label>
+        GitHub Personal Access Token
+        <input id="token-input" name="token" type="password" placeholder="ghp_... 또는 github_pat_..." autocomplete="off" required>
+      </label>
+      <label class="checkbox-row">
+        <input id="remember-token" type="checkbox" checked>
+        <span>이 브라우저에 토큰 저장 (공용 PC에서는 체크 해제)</span>
+      </label>
+      <div class="actions">
+        <button type="submit" class="btn-primary">관리자 로그인</button>
+        <a class="btn-link" href="https://github.com/settings/tokens/new?scopes=repo&description=gotosaelo-admin" target="_blank" rel="noopener noreferrer">새 토큰 발급 ↗</a>
+      </div>
     </form>
   </section>
+
+  <section id="workspace" hidden>
+    <nav class="tabs" role="tablist" aria-label="게시판 선택">
+      <button type="button" class="tab active" data-tab="issue" role="tab" aria-selected="true">IssueBrief 관리</button>
+      <button type="button" class="tab" data-tab="briefing" role="tab" aria-selected="false">오늘의지원사업 관리</button>
+    </nav>
+
+    <!-- Tab 1: IssueBrief -->
+    <div id="panel-issue" class="panel">
+      <div class="panel-head">
+        <h2>IssueBrief 게시물</h2>
+        <button id="issue-create-btn" type="button" class="btn-primary">+ 새 IssueBrief 게시</button>
+      </div>
+      <form id="issue-form" class="sub-card" hidden>
+        <h3 id="issue-form-title">새 IssueBrief 작성</h3>
+        <div class="grid-2">
+          <label>발행일 (YYYY-MM-DD)
+            <input name="date" type="date" required>
+          </label>
+          <label>회차
+            <input name="volume" maxlength="60" placeholder="ISSUE BRIEF 제7호" required>
+          </label>
+        </div>
+        <div class="grid-2">
+          <label>제목
+            <input name="title" maxlength="160" placeholder="게시물 제목" required>
+          </label>
+          <label>분류
+            <input name="category" maxlength="40" value="산업전망" required>
+          </label>
+        </div>
+        <label>요약
+          <textarea name="summary" maxlength="3000" rows="4" placeholder="핵심 요약 내용을 입력하세요." required></textarea>
+        </label>
+        <div class="grid-2">
+          <label>PDF 파일 (최대 2.85 MB)
+            <input name="pdf" type="file" accept="application/pdf,.pdf">
+          </label>
+          <label>대표 썸네일 (PNG/JPEG, 최대 1.05 MB · 자동 PNG 변환)
+            <input name="thumbnail" type="file" accept="image/png,image/jpeg">
+          </label>
+        </div>
+        <p id="issue-file-hint" class="hint"></p>
+        <div class="actions">
+          <button type="submit" class="btn-primary">저장 및 자동 배포</button>
+          <button id="issue-cancel-btn" type="button" class="btn-ghost">취소</button>
+        </div>
+      </form>
+      <ul id="issue-list" class="item-list"></ul>
+    </div>
+
+    <!-- Tab 2: 오늘의지원사업 -->
+    <div id="panel-briefing" class="panel" hidden>
+      <div class="panel-head">
+        <h2>오늘의지원사업 브리핑</h2>
+        <div class="actions">
+          <button id="notice-create-btn" type="button" class="btn-primary">+ 새 공고 직접 게시</button>
+          <button id="json-create-btn" type="button" class="btn-ghost">JSON 일괄 게시</button>
+        </div>
+      </div>
+
+      <form id="notice-form" class="sub-card" hidden>
+        <h3>새 정부지원사업 공고 게시</h3>
+        <div class="grid-2">
+          <label>게시일 (YYYY-MM-DD)
+            <input name="date" type="date" required>
+          </label>
+          <label>출처 기관
+            <select name="source" id="source-select" required></select>
+          </label>
+        </div>
+        <label>사업명
+          <input name="title" maxlength="200" placeholder="공고 제목을 입력하세요." required>
+        </label>
+        <label>지원 대상
+          <input name="target" maxlength="300" placeholder="예: 대전 소재 중소·창업기업" required>
+        </label>
+        <label>지원 내용
+          <input name="support" maxlength="500" placeholder="예: 최대 5,000만 원 사업화 자금 지원" required>
+        </label>
+        <label>공고 원문 URL (https://)
+          <input name="url" type="url" placeholder="https://..." required>
+        </label>
+        <div class="grid-2">
+          <label>마감일 (상시모집이면 비워도 됨)
+            <input name="end" type="date">
+          </label>
+          <label class="checkbox-row align-bottom">
+            <input name="rolling" type="checkbox">
+            <span>상시 모집</span>
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn-primary">공고 게시 및 자동 배포</button>
+          <button id="notice-cancel-btn" type="button" class="btn-ghost">취소</button>
+        </div>
+      </form>
+
+      <form id="json-form" class="sub-card" hidden>
+        <h3>일자별 브리핑 JSON 일괄 게시 (덮어쓰기)</h3>
+        <label>게시일 (YYYY-MM-DD)
+          <input name="date" type="date" required>
+        </label>
+        <label>JSON 배열 (<code>JSON_START</code> 포함 가능)
+          <textarea name="payload" rows="8" placeholder='[{"source":"대전일자리경제진흥원","title":"...","target":"...","support":"...","url":"https://...","end":"2026-12-31"}]' required></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn-primary">JSON 게시 및 자동 배포</button>
+          <button id="json-cancel-btn" type="button" class="btn-ghost">취소</button>
+        </div>
+      </form>
+
+      <ul id="briefing-list" class="item-list"></ul>
+    </div>
+  </section>
 </main>
-</body></html>
+</body>
+</html>
