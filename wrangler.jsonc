@@ -4,6 +4,25 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS"
-  }
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CONSULT_GATE",
+        "class_name": "ConsultationGate"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "consultation-v1",
+      "new_sqlite_classes": [
+        "ConsultationGate"
+      ]
+    }
+  ]
 }

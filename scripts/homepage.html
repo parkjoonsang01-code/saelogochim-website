@@ -1322,7 +1322,7 @@ out.focus({preventScroll:true});out.scrollIntoView({block:'nearest'});
   </footer>
 
   <!-- ===================================================================== -->
-  <!-- PROJECT INQUIRY MODAL (NETLIFY FORMS COMPATIBLE)                      -->
+  <!-- PROJECT INQUIRY MODAL (CLOUDFLARE INTAKE)                      -->
   <!-- ===================================================================== -->
   <div id="consult-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="consult-modal-title">
     <div class="relative w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-line p-6 sm:p-8">
@@ -1333,7 +1333,7 @@ out.focus({preventScroll:true});out.scrollIntoView({block:'nearest'});
         <h2 id="consult-modal-title" class="text-2xl font-black text-navy mt-1">상담 요청서 작성</h2>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">기업 현황과 필요하신 지원 분야를 남겨주시면 담당 컨설턴트가 신속히 회신드립니다.</p>
 
-        <form name="saelo-consultation" method="POST" data-netlify="true" netlify-honeypot="bot-field" onsubmit="handleConsultSubmit(event)" class="mt-6 space-y-4">
+        <form name="saelo-consultation" method="POST" action="/api/consultation" onsubmit="handleConsultSubmit(event)" class="mt-6 space-y-4">
           <input type="hidden" name="form-name" value="saelo-consultation">
           <p class="hidden"><label>Don’t fill this out: <input name="bot-field"></label></p>
 
@@ -1350,18 +1350,18 @@ out.focus({preventScroll:true});out.scrollIntoView({block:'nearest'});
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label for="c-org" class="block text-xs font-extrabold text-navy mb-1.5">기업·기관명 *</label>
-              <input id="c-org" name="organization" type="text" required placeholder="예: (주)새로고침" class="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:border-royal">
+              <input id="c-org" name="organization" type="text" maxlength="120" required placeholder="예: (주)새로고침" class="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:border-royal">
             </div>
             <div>
               <label for="c-name" class="block text-xs font-extrabold text-navy mb-1.5">담당자명 *</label>
-              <input id="c-name" name="contact_name" type="text" required placeholder="성함 및 직책" class="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:border-royal">
+              <input id="c-name" name="contact_name" type="text" maxlength="80" required placeholder="성함 및 직책" class="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:border-royal">
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label for="c-phone" class="block text-xs font-extrabold text-navy mb-1.5">연락처 *</label>
-              <input id="c-phone" name="phone" type="text" required placeholder="전화번호 또는 이메일" class="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:border-royal">
+              <input id="c-phone" name="phone" type="text" maxlength="160" required placeholder="전화번호 또는 이메일" class="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:border-royal">
             </div>
             <div>
               <label for="c-reply" class="block text-xs font-extrabold text-navy mb-1.5">희망 회신 방법</label>
@@ -1375,11 +1375,11 @@ out.focus({preventScroll:true});out.scrollIntoView({block:'nearest'});
 
           <div>
             <label for="c-message" class="block text-xs font-extrabold text-navy mb-1.5">문의 내용 *</label>
-            <textarea id="c-message" name="message" rows="4" required placeholder="현재 기업 단계, 희망 일정, 주요 고민 등을 자유롭게 적어주세요." class="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:border-royal"></textarea>
+            <textarea id="c-message" name="message" rows="4" maxlength="3000" required placeholder="현재 기업 단계, 희망 일정, 주요 고민 등을 자유롭게 적어주세요." class="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm focus:outline-none focus:border-royal"></textarea>
           </div>
 
           <label class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
-            <input type="checkbox" required class="mt-0.5 w-4 h-4 accent-royal rounded">
+            <input type="checkbox" name="consent" value="yes" required class="mt-0.5 w-4 h-4 accent-royal rounded">
             <span>상담 회신을 위한 개인정보 수집·이용에 동의합니다. (문의처: <a href="mailto:gotosaelo@gmail.com" class="text-royal underline">gotosaelo@gmail.com</a>)</span>
           </label>
 
@@ -1645,20 +1645,28 @@ function refreshFeed(kind,page=0){
 
     async function handleConsultSubmit(e) {
       e.preventDefault();
-      const form = e.target;
-      const formData = new FormData(form);
-      
+      const form = e.target, submit = form.querySelector('button[type="submit"]');
+      if (submit.disabled) return;
+      const original = submit.textContent;
+      submit.disabled = true;
+      submit.textContent = '접수 중…';
       try {
-        const response = await fetch('/', {
+        const response = await fetch('/api/consultation', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams(formData).toString()
+          body: new URLSearchParams(new FormData(form)).toString()
         });
-        if(!response.ok) throw Error();
-      } catch (err) { alert('접수 여부를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.'); return; }
-      document.getElementById('consult-form-view').classList.add('hidden');
-      document.getElementById('consult-success-view').classList.remove('hidden');
-      form.reset();
+        const result = await response.json();
+        if (!response.ok || result.ok !== true) throw Error();
+        document.getElementById('consult-form-view').classList.add('hidden');
+        document.getElementById('consult-success-view').classList.remove('hidden');
+        form.reset();
+      } catch {
+        alert('상담 접수를 확인할 수 없습니다. 잠시 후 다시 시도하거나 gotosaelo@gmail.com으로 문의해 주세요.');
+      } finally {
+        submit.disabled = false;
+        submit.textContent = original;
+      }
     }
 
     function openDetailModal(badge, title, meta, body) {
