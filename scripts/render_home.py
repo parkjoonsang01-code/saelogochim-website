@@ -35,12 +35,8 @@ def render_home(output,pages,embedded_json):
     def links(txt):
      return ''.join(f'<a class="underline text-royal break-all" href="{e(x)}" target="_blank" rel="noopener noreferrer">{e(x)}</a>' if x.startswith(('https://','http://')) else e(x) for x in re.split(r"""(https?://[^\s<>"']+)""",txt))
     idx={x:j for j,x in enumerate(d['listNoticeIds'])}
-    seen=set()
     for mode,rows in enumerate([sorted([n for n in d['notices'] if n['id'] in idx],key=lambda n:(n['expiresAt'] or 10**15,idx[n['id']])),sorted(d['posts'],key=lambda n:n['createdAt'],reverse=True)]):
      for n in rows:
-      if not mode:
-       if n['url'] in seen:continue
-       seen.add(n['url'])
       exp=0 if n.get('publicBriefing') else n['expiresAt'] or 0
       label=n['author'] if mode else n['source']
       end=str(n['noticeCount'])+'건' if mode else n['deadlineLabel'] or n['deadline']

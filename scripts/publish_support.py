@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zipfile import ZipFile
 from zoneinfo import ZoneInfo
+from support_dedupe import direct_url, unique_notices
 
 KST = ZoneInfo("Asia/Seoul")
 AUTHOR = "새로고침"
@@ -62,7 +63,8 @@ def replace_json(html, match, value):
 
 
 def rows_for(programs, edition, post_id, now):
-    groups, seen_urls = {}, set()
+    groups = {}
+    validated = []
     for item in programs:
         for key in ("title", "target", "support", "url"):
             value = item[key]
@@ -70,9 +72,9 @@ def rows_for(programs, edition, post_id, now):
                 raise ValueError(f"Invalid {key} in {item!r}")
         url = urlsplit(item["url"])
         if (url.scheme != "https" or not url.hostname or url.username is not None
-                or any(c.isspace() for c in item["url"]) or item["url"] in seen_urls):
-            raise ValueError(f"Invalid or duplicate source: {item['url']}")
-        seen_urls.add(item["url"])
+                or any(c.isspace() for c in item["url"])):
+            raise ValueError(f"Invalid source: {item['url']}")
+        item = {**item, "url": direct_url(item["url"])}
         if item["source"] not in SOURCES:
             raise ValueError(f"Unknown source: {item['source']}")
         end = date.fromisoformat(item["end"]) if item.get("end") else None
@@ -95,7 +97,13 @@ def rows_for(programs, edition, post_id, now):
             deadline = "접수: 상시" + (f" (~{display(end)}" + (f" {clock:%H:%M}" if clock else "") + ")" if end else "")
         else:
             deadline = f"마감: {display(end)}" + (f" {clock:%H:%M}" if clock else "") + label
-        groups.setdefault(item["source"], []).append((item, end, expiry, deadline, urgent))
+        validated.append((item, end, expiry, deadline, urgent))
+
+    # Deduplicate even within an incoming edition, without rejecting all
+    # subsequent valid entries that happen to share a generic website link.
+    for item in unique_notices([entry[0] for entry in validated]):
+        entry = next(entry for entry in validated if entry[0] is item)
+        groups.setdefault(item["source"], []).append(entry)
 
     notices, blocks = [], []
     for source in SOURCES:
