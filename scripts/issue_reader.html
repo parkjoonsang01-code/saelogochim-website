@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}} | 새로고침 IssueBrief</title>
+<style>
+:root{font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;color:#0f2239;background:#f1f4f8;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}a{color:inherit;text-decoration:none}
+.reader-toolbar{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #dbe3ed}
+.reader-toolbar-inner{max-width:980px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 20px}
+.reader-back{font-size:14px;font-weight:700;white-space:nowrap}
+.reader-download{padding:11px 17px;border-radius:9px;background:#0755b0;color:white;font-size:14px;font-weight:800;white-space:nowrap}
+a:focus-visible{outline:3px solid #4596ef;outline-offset:4px}
+main{max-width:980px;margin:0 auto;padding:26px 20px 36px}
+header{margin-bottom:25px}header p{color:#145bad;font-weight:700;font-size:13px;line-height:1.5;margin:0 0 10px}
+h1{font-size:clamp(22px,3.6vw,34px);line-height:1.4;word-break:keep-all;margin:0}
+#reader-status{font-size:14px;color:#62748b;margin:12px 0;text-align:center}
+#reader-status[hidden],#reader-error[hidden]{display:none}
+#reader-pages{display:flex;flex-direction:column;gap:14px}
+.reader-page{margin:0;background:white;border:1px solid #dbe3ed;box-shadow:0 3px 12px rgba(16,40,65,.07);overflow:hidden}
+.reader-page canvas{display:block;width:100%;height:auto}
+.reader-placeholder{display:grid;place-items:center;background:#fff;color:#6b7b8d;font-size:14px;min-height:100px}
+#reader-error{padding:18px;background:white;border:1px solid #dbe3ed;border-radius:9px;line-height:1.7}
+#reader-error a{color:#0755b0;text-decoration:underline;font-weight:700}
+@media(max-width:600px){.reader-toolbar-inner{padding:10px 12px}main{padding:18px 8px 28px}header{padding:0 8px;margin-bottom:18px}.reader-download{padding:10px 12px}#reader-pages{gap:8px}}
+</style>
+<script type="module" src="/issue-brief/reader.js"></script>
+</head>
+<body>
+<nav class="reader-toolbar" aria-label="이슈브리프 열람 도구"><div class="reader-toolbar-inner">
+<a class="reader-back" href="/#issue">← 이슈브리프 목록</a>
+<a class="reader-download" href="{{PDF}}" download="{{DOWNLOAD}}">PDF 다운로드 ↓</a>
+</div></nav>
+<main>
+<header><p>{{META}}</p><h1>{{TITLE}}</h1></header>
+<div id="reader-status" role="status" aria-live="polite">원문을 불러오는 중입니다…</div>
+<div id="reader-pages" data-pdf="{{PDF}}" aria-label="이슈브리프 전체 원문"></div>
+<div id="reader-error" hidden>원문 표시를 불러오지 못했습니다. <a href="{{PDF}}" target="_blank" rel="noopener">PDF 원본 열기</a>를 선택해 주세요.</div>
+<noscript>원문 스크롤 열람에는 자바스크립트가 필요합니다. 상단 PDF 다운로드 버튼을 이용해 주세요.</noscript>
+</main>
+</body>
+</html>
